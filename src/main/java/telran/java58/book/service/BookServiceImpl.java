@@ -29,7 +29,7 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional
     public void addBook(BookDto bookDto) {
-        if(bookRepository.existsById(bookDto.getIsbn())){
+        if (bookRepository.existsById(bookDto.getIsbn())) {
             throw new EntityExistsException();
         }
         // Publisher
@@ -67,17 +67,17 @@ public class BookServiceImpl implements BookService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Iterable<BookDto> findBooksByAuthor(String authorName) {
-        return bookRepository.findByAuthorsAuthorNameIgnoreCase(authorName)
+        Author author = authorRepository.findById(authorName).orElseThrow(NotFoundException::new);
+        return author.getBooks().stream()
                 .map(b -> modelMapper.map(b, BookDto.class))
                 .toList();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Iterable<BookDto> findBooksByPublisher(String publisherName) {
-        return bookRepository.findByPublisherPublisherNameIgnoreCase(publisherName)
+        Publisher publisher = publisherRepository.findById(publisherName).orElseThrow(NotFoundException::new);
+        return publisher.getBooks().stream()
                 .map(b -> modelMapper.map(b, BookDto.class))
                 .toList();
     }
@@ -85,24 +85,21 @@ public class BookServiceImpl implements BookService {
     @Override
     public Iterable<AuthorDto> findBookAuthors(String isbn) {
         Book book = bookRepository.findById(isbn).orElseThrow(NotFoundException::new);
-        return book.getAuthors()
-                .stream()
+        return book.getAuthors().stream()
                 .map(a -> modelMapper.map(a, AuthorDto.class))
                 .toList();
     }
 
     @Override
     public Iterable<String> findPublishersByAuthor(String authorName) {
-        return publisherRepository.findPublisherByAuthor(authorName);
-    }
+        return publisherRepository.findDistinctByBooksAuthorsAuthorNameIgnoreCase(authorName)
+                .map(p -> p.getPublisherName())
+                .toList();    }
 
     @Override
     @Transactional
     public AuthorDto removeAuthor(String authorName) {
         Author author = authorRepository.findById(authorName).orElseThrow(NotFoundException::new);
-//        bookRepository.findByAuthorsAuthorNameIgnoreCase(authorName)
-//                        .forEach(b -> bookRepository.delete(b));
-        bookRepository.deleteByAuthorsAuthorNameIgnoreCase(authorName);
         authorRepository.deleteById(authorName);
         return modelMapper.map(author, AuthorDto.class);
     }
